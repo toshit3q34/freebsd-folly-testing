@@ -21,7 +21,7 @@ jobs:
             set -eux
 
             # Clone the upstream repository without modifying its source.
-            git clone --depth 1 https://github.com/facebook/folly.git
+            git clone --depth 1 --branch fix-freebsd-symbolizer https://github.com/toshit3q34/folly.git
             cd folly
 
             # Configure Folly with its tests enabled.
