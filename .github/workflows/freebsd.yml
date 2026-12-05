@@ -33,4 +33,4 @@ jobs:
             grep -i "FOLLY_USE_JEMALLOC" build/CMakeCache.txt || true
 
             # Compile memory tests
-            cmake --build build --target folly/memory/test --verbose
+            cmake --build build --target memory_mallctl_helper_test --verbose
