@@ -1,0 +1,32 @@
+
+name: FreeBSD Syscall Macro Check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Boot FreeBSD VM and inspect syscall macros
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: "14.5"
+
+          prepare: |
+            pkg install -y clang
+
+          run: |
+            set -eux
+
+            echo "===== FreeBSD version ====="
+            freebsd-version
+
+            echo "===== Available syscall macros ====="
+            echo '#include <sys/syscall.h>' | \
+              c++ -dM -E -x c++ - | \
+              grep -E 'SYS_gettid|__NR_gettid|SYS_thr_self' || true
+
+            echo "===== Header location ====="
+            grep -n -E 'gettid|thr_self' /usr/include/sys/syscall.h || true
