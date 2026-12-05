@@ -27,3 +27,47 @@ jobs:
 
             echo "===== Header location ====="
             grep -n -E 'gettid|thr_self' /usr/include/sys/syscall.h || true
+
+            echo "===== Jemalloc-related macros ====="
+            echo '#include <malloc_np.h>' | \
+              c++ -dM -E -x c++ - | \
+              grep -E 'JEMALLOC_VERSION|MALLOCX' || true
+
+            echo "===== Jemalloc header declarations ====="
+            grep -n -E 'mallctl|mallctlnametomib' /usr/include/malloc_np.h || true
+
+            echo "===== Jemalloc runtime version and control names ====="
+            cat > /tmp/check_malloc.cpp <<'EOF'
+            #include <cstdio>
+            #include <cstdlib>
+            #include <malloc_np.h>
+
+            int main() {
+                const char* version = nullptr;
+                size_t version_len = sizeof(version);
+
+                int err = mallctl("version", &version, &version_len, nullptr, 0);
+                if (err == 0) {
+                    printf("jemalloc version: %s\n", version);
+                } else {
+                    printf("version query failed: %d\n", err);
+                }
+
+                const char* names[] = {
+                    "arena.0.decay_time",
+                    "arena.0.dirty_decay_ms",
+                    "arena.0.muzzy_decay_ms"
+                };
+
+                for (const char* name : names) {
+                    size_t mib[8];
+                    size_t miblen = 8;
+                    err = mallctlnametomib(name, mib, &miblen);
+                    printf("%s: %s (error=%d)\n",
+                           name, err == 0 ? "available" : "unavailable", err);
+                }
+            }
+            EOF
+
+            c++ /tmp/check_malloc.cpp -o /tmp/check_malloc
+            /tmp/check_malloc
