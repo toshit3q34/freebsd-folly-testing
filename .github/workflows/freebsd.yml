@@ -32,5 +32,5 @@ jobs:
             # Check whether CMake detected the jemalloc header.
             grep -i "FOLLY_USE_JEMALLOC" build/CMakeCache.txt || true
 
-            # List relevant build targets.
-            cmake --build build --target help | grep -Ei 'mallctl|memory' || true
+            # Compile memory tests
+            cmake --build build --target folly/memory/test --verbose
