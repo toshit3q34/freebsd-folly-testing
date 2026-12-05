@@ -14,9 +14,6 @@ jobs:
         with:
           release: "14.5"
 
-          prepare: |
-            pkg install -y clang
-
           run: |
             set -eux
 
