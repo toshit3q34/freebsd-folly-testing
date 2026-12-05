@@ -1,0 +1,40 @@
+name: Linux Memory Mallctl Test
+
+on:
+  push:
+    branches:
+      - fix-freebsd-mallctl-test-clean
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  memory-test:
+    name: Memory Mallctl Test (Ubuntu)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure Folly
+        run: |
+          cmake -B build \
+            -DFOLLY_BUILD_OPENSSL=ON \
+            -DFOLLY_FETCH_BOOST=ON \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DBUILD_TESTS=ON
+
+      - name: Build memory_mallctl_helper_test
+        run: |
+          cmake --build build \
+            --target memory_mallctl_helper_test \
+            -j "$(nproc)"
+
+      - name: Run memory_mallctl_helper_test
+        run: |
+          ctest --test-dir build \
+            -R memory_mallctl_helper_test \
+            --output-on-failure
