@@ -1,0 +1,37 @@
+
+name: FreeBSD Smoke Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  freebsd:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Boot FreeBSD VM
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: "14.5"
+
+          run: |
+            echo "Hello from FreeBSD!"
+
+            echo "FreeBSD version:"
+            freebsd-version
+
+            echo "Kernel information:"
+            uname -a
+
+            echo "Checking jemalloc header:"
+            test -f /usr/include/malloc_np.h \
+              && echo "malloc_np.h exists!" \
+              || echo "malloc_np.h missing!"
+
+            echo "Package manager:"
+            pkg -v
