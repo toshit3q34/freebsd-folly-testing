@@ -16,10 +16,15 @@ jobs:
     timeout-minutes: 45
 
     steps:
-      - name: Checkout
+      - name: Checkout Folly
         uses: actions/checkout@v4
+        with:
+          repository: toshit3q34/folly
+          ref: fix-freebsd-mallctl-test-clean
+          path: folly
 
       - name: Configure Folly
+        working-directory: folly
         run: |
           cmake -B build \
             -DFOLLY_BUILD_OPENSSL=ON \
@@ -28,12 +33,14 @@ jobs:
             -DBUILD_TESTS=ON
 
       - name: Build memory_mallctl_helper_test
+        working-directory: folly
         run: |
           cmake --build build \
             --target memory_mallctl_helper_test \
             -j "$(nproc)"
 
       - name: Run memory_mallctl_helper_test
+        working-directory: folly
         run: |
           ctest --test-dir build \
             -R memory_mallctl_helper_test \
