@@ -1,47 +1,49 @@
-name: Linux Memory Mallctl Test
+name: Linux Folly Memory Test
 
 on:
-  push:
-    branches:
-      - fix-freebsd-mallctl-test-clean
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 jobs:
-  memory-test:
-    name: Memory Mallctl Test (Ubuntu)
+  linux:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
 
     steps:
-      - name: Checkout Folly
-        uses: actions/checkout@v4
-        with:
-          repository: toshit3q34/folly
-          ref: fix-freebsd-mallctl-test-clean
-          path: folly
-
-      - name: Configure Folly
-        working-directory: folly
+      - name: Build and test Folly memory MallctlHelper
         run: |
-          cmake -B build \
+          set -eux
+
+          # Install build dependencies.
+          sudo apt-get update
+          sudo apt-get install -y \
+            git cmake ninja-build g++ pkg-config \
+            libjemalloc-dev libssl-dev
+
+          # Clone your fork and the branch containing the fix.
+          git clone --depth 1 --branch fix-freebsd-mallctl-test-clean \
+            https://github.com/toshit3q34/folly.git
+          cd folly
+
+          # Configure Folly with tests enabled.
+          cmake -S . -B build -G Ninja \
+            -DBUILD_TESTS=ON \
+            -DCMAKE_BUILD_TYPE=Release \
             -DFOLLY_BUILD_OPENSSL=ON \
-            -DFOLLY_FETCH_BOOST=ON \
-            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-            -DBUILD_TESTS=ON
+            -DFOLLY_FETCH_BOOST=ON
 
-      - name: Build memory_mallctl_helper_test
-        working-directory: folly
-        run: |
+          # Verify jemalloc detection.
+          echo "===== JEMALLOC CONFIGURATION ====="
+          grep -i "FOLLY_USE_JEMALLOC" build/CMakeCache.txt || true
+
+          # Compile the MallctlHelper test.
+          echo "===== BUILDING MallctlHelperTest ====="
           cmake --build build \
             --target memory_mallctl_helper_test \
-            -j "$(nproc)"
+            --verbose
 
-      - name: Run memory_mallctl_helper_test
-        working-directory: folly
-        run: |
+          # Execute the registered test.
+          echo "===== RUNNING MallctlHelperTest ====="
           ctest --test-dir build \
             -R memory_mallctl_helper_test \
             --output-on-failure
+
+          echo "===== BUILD AND TEST COMPLETED ====="
