@@ -1,5 +1,4 @@
-
-name: FreeBSD Folly Baseline Build
+name: FreeBSD Folly Test
 
 on:
   workflow_dispatch:
@@ -9,7 +8,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Boot FreeBSD VM and build Folly
+      - name: Boot FreeBSD VM and test Folly
         uses: vmactions/freebsd-vm@v1
         with:
           release: "14.5"
@@ -20,17 +19,30 @@ jobs:
           run: |
             set -eux
 
-            # Clone the upstream repository without modifying its source.
-            git clone --depth 1 --branch fix-freebsd-symbolizer https://github.com/toshit3q34/folly.git
+            # Clone your fork and the branch containing the fix.
+            git clone --depth 1 --branch fix-freebsd-symbolizer \
+              https://github.com/toshit3q34/folly.git
             cd folly
 
-            # Configure Folly with its tests enabled.
+            # Configure Folly with tests enabled.
             cmake -S . -B build -G Ninja \
               -DBUILD_TESTS=ON \
               -DCMAKE_BUILD_TYPE=Release
 
-            # Check whether CMake detected the jemalloc header.
+            # Verify jemalloc detection.
+            echo "===== JEMALLOC CONFIGURATION ====="
             grep -i "FOLLY_USE_JEMALLOC" build/CMakeCache.txt || true
 
-            # Compile memory tests
-            cmake --build build --target memory_mallctl_helper_test --verbose
+            # Compile the MallctlHelper test.
+            echo "===== BUILDING MallctlHelperTest ====="
+            cmake --build build \
+              --target memory_mallctl_helper_test \
+              --verbose
+
+            # Execute the registered test.
+            echo "===== RUNNING MallctlHelperTest ====="
+            ctest --test-dir build \
+              -R memory_mallctl_helper_test \
+              --output-on-failure
+
+            echo "===== BUILD AND TEST COMPLETED ====="
