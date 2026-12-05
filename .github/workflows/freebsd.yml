@@ -1,37 +1,36 @@
 
-name: FreeBSD Smoke Test
+name: FreeBSD Folly Baseline Build
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 jobs:
   freebsd:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Boot FreeBSD VM
+      - name: Boot FreeBSD VM and build Folly
         uses: vmactions/freebsd-vm@v1
         with:
           release: "14.5"
 
+          prepare: |
+            pkg install -y git cmake ninja pkgconf
+
           run: |
-            echo "Hello from FreeBSD!"
+            set -eux
 
-            echo "FreeBSD version:"
-            freebsd-version
+            # Clone the upstream repository without modifying its source.
+            git clone --depth 1 https://github.com/facebook/folly.git
+            cd folly
 
-            echo "Kernel information:"
-            uname -a
+            # Configure Folly with its tests enabled.
+            cmake -S . -B build -G Ninja \
+              -DBUILD_TESTS=ON \
+              -DCMAKE_BUILD_TYPE=Release
 
-            echo "Checking jemalloc header:"
-            test -f /usr/include/malloc_np.h \
-              && echo "malloc_np.h exists!" \
-              || echo "malloc_np.h missing!"
+            # Check whether CMake detected the jemalloc header.
+            grep -i "FOLLY_USE_JEMALLOC" build/CMakeCache.txt || true
 
-            echo "Package manager:"
-            pkg -v
+            # List relevant build targets.
+            cmake --build build --target help | grep -Ei 'mallctl|memory' || true
